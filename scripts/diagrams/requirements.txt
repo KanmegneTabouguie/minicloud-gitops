@@ -1,0 +1,2 @@
+diagrams>=0.24,<0.25
+# System dependency (NOT pip): graphviz  →  brew install graphviz / apt-get install -y graphviz

@@ -29,7 +29,28 @@ with an SBOM, SHA-pinned · dev→prod promotion automated + gated (Kargo), neve
 **Docs:** [platform docs](https://andrelair-platform.github.io/minicloud-platform-docs/) ·
 **Architecture (C4):** [GitOps delivery & reconcile loop](https://andrelair-platform.github.io/minicloud-platform-docs/platform/architecture/c4-system-design#the-gitops-workflow-system-the-reconcile-loop)
 
-> *No public demo URL by design.* The running instances (ArgoCD, Backstage, Grafana, …) are **internal only** — reachable solely over Tailscale + Authentik SSO (identity is the perimeter). The evidence here is the architecture, the diagrams, and the live docs, not an exposed dashboard.
+> *No public demo URL by design.* The running instances (ArgoCD, Backstage, Grafana, …) were **internal only** — reachable solely over Tailscale + Authentik SSO (identity is the perimeter). The evidence here is the architecture, the diagrams, and the documented design, not an exposed dashboard.
+>
+> **Status — a synthetic-enterprise engineering lab (honest framing).** *ktayl is a fictional insurance company used as an enterprise-architecture and engineering laboratory. No real customer data or production insurance operations are involved. The platform uses synthetic data, automated business workflows, simulated users, load testing and controlled failure scenarios to reproduce realistic enterprise operating conditions.* It was built and operated on a self-hosted **6-node k3s cluster**; the physical lab has since been decommissioned — so **this repository is the complete, reproducible source of truth**: `kubectl apply -f bootstrap/root-app.yaml` rebuilds the entire platform through app-of-apps. The claim is **engineering proof** (design, delivery, security, reliability, DR), not commercial traction.
+
+---
+
+## What this demonstrates (for reviewers)
+
+One repository that shows end-to-end platform-engineering capability — not a tool list, but a system with decisions, guardrails and recovery. Each row is evidence *in this repo*:
+
+| Competency | Evidence here |
+|---|---|
+| **GitOps / Continuous Delivery** | ArgoCD app-of-apps (`bootstrap/`, `apps/`), **Kargo** dev→prod promotion (`services/*/kargo/`), self-heal + prune — Git is the only write path to the cluster |
+| **Platform Engineering / IDP** | the **Helm golden-path** wrapper-chart model (`charts/`, `services/*/helm/`) + Backstage scaffolders — a paved road for new services |
+| **SRE / Reliability** | SLO register, Game Days, and a rehearsed **DR drill** (CNPG primary-kill failover + PITR restore from off-site R2, zero data loss) |
+| **Supply-chain security** | every prod image **cosign** keyless-signed + **CycloneDX SBOM** + Trivy-scanned; **OPA Gatekeeper** admission in deny mode (0 violations) |
+| **Secrets management** | **Vault** (AWS-KMS auto-unseal) as source of truth → **External Secrets Operator** renders them at runtime; nothing secret in Git (write-guard hook) |
+| **Kubernetes depth** | k3s · **Cilium** CNI + LB-IPAM + Hubble · Longhorn replicated storage · 6-node topology |
+| **Architecture & governance** | the **`platform/` vs `is/`** ownership taxonomy, ADRs (`docs/`), CODEOWNERS merge gates, and a per-prod-PR **change-record** audit log (ITIL/DORA) |
+| **Defense in depth** | five independent control layers (Git merge · admission · pre-merge CI · client-side hooks · audit) — a change must clear every one |
+
+> A deeper write-up of the trade-offs behind each decision lives in [`ARCHITECTURE.md`](ARCHITECTURE.md) and the in-repo ADRs under [`docs/`](docs/).
 
 ---
 
@@ -47,9 +68,12 @@ This repo is a faithful [OpenGitOps](https://opengitops.dev) implementation — 
 **The one invariant that ties it together:** *the only write path to the cluster is a merged commit.* Manual `kubectl apply`/`argocd sync` on managed workloads is forbidden — it fights self-heal — and is blocked at the keystroke by a client-side hook.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/andrelair-platform/minicloud-platform-docs/main/static/img/architecture/platform-gitops-system.png"
-       alt="GitOps workflow system — Git is the source of truth, ArgoCD is the only cluster writer" width="560" />
+  <img src="docs/diagrams/gitops-flow.png" width="900"
+       alt="GitOps delivery & reconcile loop — CI builds and proves the artifact, Kargo promotes it, ArgoCD deploys it; Git is the only write path to the cluster" />
 </p>
+
+<p align="center"><em>CI builds &amp; proves the artifact · Kargo promotes it · ArgoCD deploys it — three responsibilities, three tools, so Git stays the only write path to the cluster.</em><br/>
+<sub>Diagram-as-code (mingrammer <code>diagrams</code> + Graphviz) — regenerate with <a href="scripts/diagrams/gitops_flow.py"><code>python3 scripts/diagrams/gitops_flow.py</code></a>.</sub></p>
 
 ---
 
